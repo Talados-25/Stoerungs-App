@@ -133,7 +133,12 @@ const checkers = {
       // Weiterleitungen (z. B. zur Microsoft-Anmeldung) nicht folgen: eine Antwort genügt als „erreichbar“.
       r = await get(svc.url, { ...opts, timeoutMs: 15000, redirect: 'manual' });
     } catch (e) {
-      const why = e.name === 'AbortError' ? 'Timeout' : [e.message, e.cause?.code ?? e.cause?.message].filter(Boolean).join(': ');
+      const code = e.cause?.code ?? '';
+      // Der Server hat geantwortet, nur waren die Kopfdaten zu groß zum Lesen (z. B. YouTube) → erreichbar.
+      if (/HEADERS?_OVERFLOW/.test(code)) {
+        return { level: 'ok', message: `Erreichbar (große Antwort-Header, ${Date.now() - start} ms)`, incidents: [] };
+      }
+      const why = e.name === 'AbortError' ? 'Timeout' : [e.message, code || e.cause?.message].filter(Boolean).join(': ');
       return { level: 'major', message: `Nicht erreichbar (${why})`, incidents: [] };
     }
     const ms = Date.now() - start;

@@ -22,7 +22,8 @@ jobs:
           key: stoerung-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: stoerung-state-
       - name: Dienste prüfen
-        run: node worker/check.mjs
+        # Größere Antwort-Header erlauben (YouTube schickt sehr große Header)
+        run: node --max-http-header-size=65536 worker/check.mjs
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           M365_TENANT_ID: ${{ secrets.M365_TENANT_ID }}

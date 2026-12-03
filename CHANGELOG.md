@@ -5,6 +5,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Behoben
+- Fehlalarm bei YouTube: Sehr große Antwort-Header (UND_ERR_HEADERS_OVERFLOW) wurden als „nicht erreichbar“ gewertet. Der Cloud-Prüfer erlaubt jetzt größere Header, und ein Header-Überlauf zählt als „erreichbar“.
+
 ### Geändert
 - App-Build lässt sich von Hand für ein bestehendes Release starten und auf einen anderen Mac-Typ ausweichen (bei Engpässen bei GitHub).
 
