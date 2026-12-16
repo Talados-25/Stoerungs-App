@@ -44,6 +44,15 @@ Homescreen-Widget, das den Windows-PC über die FRITZ!Box weckt und danach AnyDe
 - **DATEV:** alle Bereiche bleiben überwacht (auch „Wissen“ wie Lernplattform/Videoportal).
 - **Benachrichtigungen:** zuverlässig über ntfy; die eigenen Meldungen der App sind standardmäßig aus.
 
+## Bekannte Probleme
+
+- **AltServer 1.8.6 (Windows) → „Invalid anisette data“:** bekannter Fehler
+  ([altstoreio/AltStore#1906](https://github.com/altstoreio/AltStore/issues/1906)).
+  Lösung: AltServer deinstallieren und **1.8.4** installieren
+  (`https://cdn.altstore.io/file/altstore/altserver-windows/1_8_4.msi`, digitale Signatur prüfen),
+  Update-Hinweis auf 1.8.6 ablehnen. **Erst wieder aktualisieren, wenn eine Version mit Fix erscheint**
+  (Issue #1906 im Blick behalten).
+
 ## Termine
 
 - **11.02.2027:** Das GitHub-Token für cron-job.org läuft ab → vorher neues Fine-grained Token
