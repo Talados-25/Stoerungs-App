@@ -16,6 +16,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 - Eigene Meldungen der App (falls eingeschaltet) bleiben bei Alarmstufe „Aus“ still.
 - App-Build lässt sich von Hand für ein bestehendes Release starten und auf einen anderen Mac-Typ ausweichen (bei Engpässen bei GitHub).
 
+### Behoben
+- Fehlalarm bei YouTube: Sehr große Antwort-Header (UND_ERR_HEADERS_OVERFLOW) wurden als „nicht erreichbar“ gewertet. Der Cloud-Prüfer erlaubt jetzt größere Header, und ein Header-Überlauf zählt als „erreichbar“.
+
 ## [1.5.0] – 2026-11-17
 
 ### Hinzugefügt
