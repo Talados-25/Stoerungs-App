@@ -25,6 +25,11 @@ aber nur, wenn sie gerade prüft – also beim Öffnen oder wenn iOS sie im Hint
 Wie oft iOS das tut, zeigt das Zahnrad unter „Hintergrund-Prüfung durch iOS“.
 Echte Pushes direkt an die App bräuchten ein bezahltes Apple-Entwicklerkonto.
 
+**Alarmstufe je Dienst (ab v1.6.0):** Im Detail-Fenster eines Dienstes **Aus**, **Normal** oder **Kritisch**
+wählen. „Kritisch“ sendet mit ntfy-Priorität 5 und klingelt als „Kritischer Hinweis“ auch bei Stummschalter –
+dafür in der ntfy-App kritische Hinweise erlauben. Danach **„Cloud-Konfig teilen“** und den Text in
+`worker/services.json` übernehmen, damit der Cloud-Prüfer die Stufen kennt.
+
 ## 1. App starten (Windows/Linux, ohne Mac)
 
 1. Node.js 20+ installieren, dann im Projektordner:

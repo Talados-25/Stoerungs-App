@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View,
+  ActivityIndicator, Animated, Easing, Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View,
 } from 'react-native';
 import {
-  LEVEL_LABEL, dailyBars, daysWithoutIncident, fetchHistory, statusPageUrl,
-  type CheckResult, type HistoryEntry, type Level, type Service,
+  ALARMS, ALARM_LABEL, LEVEL_LABEL, dailyBars, daysWithoutIncident, fetchHistory, statusPageUrl,
+  type Alarm, type CheckResult, type HistoryEntry, type Level, type Service,
 } from '../shared/checks';
-import { loadLocalHistory } from './monitor';
+import { exportWorkerConfig, loadAlarms, loadLocalHistory, saveAlarm } from './monitor';
+
+const ALARM_ICON: Record<Alarm, string> = { aus: '🔕', normal: '🔔', kritisch: '🚨' };
+const ALARM_HINT: Record<Alarm, string> = {
+  aus: 'Keine Push-Nachricht über ntfy – Störungen siehst du nur hier in der App.',
+  normal: 'Push-Nachricht über ntfy wie bisher.',
+  kritisch: 'Push-Nachricht als „Kritischer Hinweis“ – klingelt auch bei Stummschalter und Fokus. '
+    + 'In ntfy müssen kritische Hinweise erlaubt sein.',
+};
 import { useTheme, type Theme } from './theme';
 
 const DAYS = 30;
@@ -54,8 +62,8 @@ function dayLabel(index: number) {
   return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
 }
 
-export function ServiceDetail({ svc, result, onClose }: {
-  svc: Service | null; result?: CheckResult; onClose: () => void;
+export function ServiceDetail({ svc, result, onClose, onAlarmChange }: {
+  svc: Service | null; result?: CheckResult; onClose: () => void; onAlarmChange?: () => void;
 }) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -64,6 +72,22 @@ export function ServiceDetail({ svc, result, onClose }: {
   const [source, setSource] = useState('');
   const [since, setSince] = useState<string | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
+  const [alarm, setAlarm] = useState<Alarm>('normal');
+  const [alarmChanged, setAlarmChanged] = useState(false);
+
+  useEffect(() => {
+    if (!svc) return;
+    setAlarmChanged(false);
+    loadAlarms().then((a) => setAlarm(a[svc.id] ?? 'normal'));
+  }, [svc]);
+
+  const chooseAlarm = async (a: Alarm) => {
+    if (!svc || a === alarm) return;
+    setAlarm(a);
+    setAlarmChanged(true);
+    await saveAlarm(svc.id, a);
+    onAlarmChange?.();
+  };
 
   useEffect(() => {
     if (!svc) return;
@@ -188,6 +212,38 @@ export function ServiceDetail({ svc, result, onClose }: {
           <Text style={styles.small}>{source}</Text>
         </View>
 
+        <View style={styles.card}>
+          <Text style={styles.h2}>Alarmstufe</Text>
+          <View style={styles.segment}>
+            {ALARMS.map((a) => (
+              <Pressable
+                key={a}
+                onPress={() => chooseAlarm(a)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: alarm === a }}
+                style={[styles.segBtn, alarm === a && { backgroundColor: a === 'kritisch' ? theme.level.major : theme.primary }]}
+              >
+                <Text style={[styles.segText, alarm === a && { color: '#fff' }]}>{ALARM_ICON[a]} {ALARM_LABEL[a]}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.small}>{ALARM_HINT[alarm]}</Text>
+          {alarmChanged && (
+            <>
+              <Text style={[styles.text, { marginTop: 4 }]}>
+                Damit der Cloud-Prüfer die neue Stufe nutzt: Cloud-Konfig teilen und in GitHub
+                (worker/services.json) einfügen oder an Claude schicken.
+              </Text>
+              <Pressable
+                onPress={async () => Share.share({ message: await exportWorkerConfig() })}
+                style={({ pressed }) => [styles.secondary, pressed && { opacity: 0.6 }]}
+              >
+                <Text style={styles.secondaryText}>Cloud-Konfig teilen</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+
         {url && (
           <Pressable
             onPress={() => Linking.openURL(url)}
@@ -221,5 +277,10 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   entry: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 4 },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   button: { backgroundColor: t.primary, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  segment: { flexDirection: 'row', gap: 6 },
+  segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: t.btn },
+  segText: { fontWeight: '600', color: t.btnText, fontSize: 14 },
+  secondary: { borderRadius: 10, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: t.primary },
+  secondaryText: { color: t.primary, fontWeight: '600', fontSize: 15 },
   buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
 });

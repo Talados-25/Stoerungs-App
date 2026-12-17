@@ -2,12 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import {
   CATALOG, checkService, diffResults, formatChange, resolveServices,
-  type CheckResult, type HistoryEntry, type Level, type Service, type ServiceState,
+  type Alarm, type CheckResult, type HistoryEntry, type Level, type Service, type ServiceState,
 } from '../shared/checks';
 
 const K = {
   selected: 'selected', custom: 'custom', state: 'state', results: 'results',
-  appNotify: 'appNotify', bgStats: 'bgStats', badge: 'badge', localHistory: 'localHistory',
+  appNotify: 'appNotify', bgStats: 'bgStats', badge: 'badge', localHistory: 'localHistory', alarms: 'alarms',
 };
 
 const load = async <T,>(key: string, fallback: T): Promise<T> => {
@@ -31,6 +31,15 @@ export const loadResults = () => load<Record<string, CheckResult>>(K.results, {}
 /** Eigene Benachrichtigungen der App – standardmäßig aus, weil ntfy zuverlässiger meldet. */
 export const loadAppNotify = () => load<boolean>(K.appNotify, false);
 export const saveAppNotify = (on: boolean) => save(K.appNotify, on);
+
+/** Alarmstufe je Dienst (Push über ntfy). Fehlt ein Eintrag, gilt „normal“. */
+export const loadAlarms = () => load<Record<string, Alarm>>(K.alarms, {});
+export async function saveAlarm(id: string, alarm: Alarm): Promise<void> {
+  const all = await loadAlarms();
+  if (alarm === 'normal') delete all[id];
+  else all[id] = alarm;
+  await save(K.alarms, all);
+}
 
 /** Zahl der gestörten Dienste am App-Symbol – standardmäßig an. */
 export const loadBadge = () => load<boolean>(K.badge, true);
@@ -107,9 +116,10 @@ export async function selectedServices(): Promise<Service[]> {
 export async function runChecks(): Promise<Record<string, CheckResult>> {
   const services = await selectedServices();
   const results = await Promise.all(services.map((s) => checkService(s)));
-  const [prev, notify] = await Promise.all([load<ServiceState>(K.state, {}), loadAppNotify()]);
+  const [prev, notify, alarms] = await Promise.all([load<ServiceState>(K.state, {}), loadAppNotify(), loadAlarms()]);
   const { state, changes } = diffResults(services, results, prev);
-  for (const c of notify ? changes : []) {
+  // Eigene Meldungen der App (optional) – Dienste mit Alarmstufe „Aus“ bleiben still.
+  for (const c of notify ? changes.filter((x) => alarms[x.result.id] !== 'aus') : []) {
     const n = formatChange(c);
     await Notifications.scheduleNotificationAsync({
       content: { title: n.title, body: n.body, sound: true },
@@ -128,7 +138,13 @@ export async function runChecks(): Promise<Record<string, CheckResult>> {
 
 /** JSON für worker/services.json (Cloud-Prüfer). */
 export async function exportWorkerConfig(): Promise<string> {
-  const [ids, custom] = await Promise.all([loadSelected(), loadCustom()]);
+  const [ids, custom, alarms] = await Promise.all([loadSelected(), loadCustom(), loadAlarms()]);
   const entries = ids.map((id) => custom.find((c) => c.id === id) ?? id);
-  return JSON.stringify(resolveServices(entries).map((s) => (s.custom ? s : s.id)), null, 2);
+  const out = resolveServices(entries).map((s) => {
+    const alarm = alarms[s.id];
+    if (s.custom) return alarm ? { ...s, alarm } : s;
+    // Katalog-Dienst: einfache ID, bei abweichender Alarmstufe als Objekt
+    return alarm ? { id: s.id, alarm } : s.id;
+  });
+  return JSON.stringify(out, null, 2);
 }

@@ -5,7 +5,15 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.6.0] – 2026-12-17
+
+### Hinzugefügt
+- Alarmstufe je Dienst im Detail-Fenster: **Aus** (keine Push-Nachricht), **Normal** (wie bisher) oder **Kritisch** (ntfy-Priorität 5 – klingelt als „Kritischer Hinweis“ auch bei Stummschalter und Fokus). In der Liste markiert mit 🚨 bzw. 🔕.
+- „Cloud-Konfig teilen“ überträgt die Alarmstufen; `worker/services.json` versteht dafür Einträge wie `{ "id": "datev", "alarm": "kritisch" }`.
+
 ### Geändert
+- Entwarnungen („wieder OK“) kommen immer mit normaler Priorität, auch bei kritischen Diensten.
+- Eigene Meldungen der App (falls eingeschaltet) bleiben bei Alarmstufe „Aus“ still.
 - App-Build lässt sich von Hand für ein bestehendes Release starten und auf einen anderen Mac-Typ ausweichen (bei Engpässen bei GitHub).
 
 ## [1.5.0] – 2026-11-17
@@ -79,7 +87,8 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 - Hintergrund-Prüfung für eigene Builds (nicht in Expo Go verfügbar).
 - IPA-Build über GitHub Actions (macOS) zum Installieren per AltStore/Sideloadly, IPA wird an Releases angehängt.
 
-[Unreleased]: https://github.com/Talados-25/Stoerungs-App/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Talados-25/Stoerungs-App/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.2.0...v1.3.0

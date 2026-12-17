@@ -51,10 +51,38 @@ export const LEVEL_LABEL = {
 /** Erreichbarkeits-Checks brauchen 2 Fehlschläge in Folge, bevor gemeldet wird. */
 export const confirmRuns = (svc) => (svc.kind === 'http' ? 2 : 1);
 
+/** Alarmstufe je Dienst: steuert die Push-Nachricht über ntfy. */
+export const ALARMS = ['aus', 'normal', 'kritisch'];
+export const ALARM_LABEL = { aus: 'Aus', normal: 'Normal', kritisch: 'Kritisch' };
+
+/**
+ * Löst Einträge aus worker/services.json auf. Erlaubt sind:
+ * - "github"                                  → Katalog-Dienst, Alarmstufe normal
+ * - { "id": "datev", "alarm": "kritisch" }    → Katalog-Dienst mit Alarmstufe
+ * - { "id": "custom-…", "kind": "http", … }   → eigener Dienst (optional mit "alarm")
+ */
 export function resolveServices(entries) {
   return entries
-    .map((e) => (typeof e === 'string' ? CATALOG.find((c) => c.id === e) : e))
+    .map((e) => {
+      if (typeof e === 'string') return CATALOG.find((c) => c.id === e);
+      if (!e || typeof e !== 'object') return null;
+      const base = e.kind ? e : CATALOG.find((c) => c.id === e.id);
+      if (!base) return null;
+      const alarm = ALARMS.includes(e.alarm) ? e.alarm : undefined;
+      return alarm ? { ...base, alarm } : base;
+    })
     .filter(Boolean);
+}
+
+/**
+ * ntfy-Priorität für eine Änderung: null = nicht senden.
+ * Entwarnungen kommen immer mit 3 (normal), damit sie nachts nicht wecken.
+ */
+export function ntfyPriority(svc, change) {
+  const alarm = svc?.alarm ?? 'normal';
+  if (alarm === 'aus') return null;
+  if (change.recovered) return 3;
+  return alarm === 'kritisch' ? 5 : 4;
 }
 
 async function get(url, { timeoutMs = 15000, headers = {}, fetchImpl = fetch, redirect = 'follow' } = {}) {
