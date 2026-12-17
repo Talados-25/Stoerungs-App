@@ -28,6 +28,20 @@ Homescreen-Widget, das den Windows-PC über die FRITZ!Box weckt und danach AnyDe
     `anydesk://` → sonst App-Store-Seite; dazu Einstellungsfeld „AnyDesk-Link“ zum Testen.
 - **Version:** v1.6.0
 
+### Alarmstufe je Dienst (ntfy-Priorität)
+ntfy unterstützt jetzt „Kritische Hinweise“ (klingeln trotz Stummschalter) – damit wird ein
+Prio-Modus kostenlos möglich.
+
+- **In der App:** im Detail-Fenster eines Dienstes eine „Alarmstufe“ wählen:
+  Aus (keine Push-Nachricht) · Leise (ntfy 2) · Normal (3) · Hoch (4, Standard) · Kritisch (5).
+- **Entwarnungen** („wieder OK“) immer mit Stufe 3, damit sie nachts nicht wecken.
+- **Übertragung zum Cloud-Prüfer:** über „Cloud-Konfig teilen“; `worker/services.json` erlaubt dann
+  Einträge wie `{ "id": "datev", "prio": 5 }` neben einfachen IDs. Der Prüfer nutzt die Stufe
+  beim Senden an ntfy; „Aus“ sendet nichts.
+- **Später möglich:** automatische Übertragung App → GitHub (bräuchte ein Token auf dem Gerät).
+- **Zu prüfen:** wie die ntfy-iOS-App die Stufen 1–5 auf Ton/Fokus/Kritisch abbildet (am Gerät testen).
+- **Version:** v1.6.0 (zusammen mit oder vor dem Widget)
+
 ### Wake-on-LAN am PC – Stand
 - Windows: Magic Packet, Shutdown-Wake-On-LAN und „darf wecken“ sind aktiv; Schnellstart ist aus;
   PC hängt per LAN-Kabel am Router.
@@ -63,5 +77,4 @@ Homescreen-Widget, das den Windows-PC über die FRITZ!Box weckt und danach AnyDe
 
 - Nur echte Ausfälle melden (Teilstörungen je Dienst ignorieren).
 - Ruhezeiten: ntfy-Meldungen nachts leise.
-- Prio-Modus über ntfy (höchste Stufe, kommt durch einen Fokus, nicht durch den Stummschalter).
 - Feste Adresse für die AltStore-Quelle (keine Fehlermeldung während ein Build läuft).
