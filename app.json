@@ -3,13 +3,13 @@
     "name": "Stoerungsmelder",
     "slug": "stoerungs-app",
     "scheme": "stoerungsmelder",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "buildNumber": "7",
+      "buildNumber": "8",
       "bundleIdentifier": "com.stoerungsmelder.app",
       "infoPlist": {
         "CFBundleDisplayName": "Störungsmelder"

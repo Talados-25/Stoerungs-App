@@ -1,0 +1,37 @@
+name: Dienstliste aktualisieren
+# Wird von der App ausgelöst („Automatisch übertragen“): schreibt die Dienstliste mit
+# Alarmstufen nach worker/services.json. Das Token der App braucht dafür nur
+# „Actions: Read and write“ – es kann selbst keine Dateien ändern.
+on:
+  workflow_dispatch:
+    inputs:
+      services:
+        description: 'Dienstliste als JSON (wie aus „Cloud-Konfig teilen“)'
+        required: true
+permissions:
+  contents: write
+concurrency: { group: update-services, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Liste prüfen und schreiben
+        run: node scripts/write-services.mjs
+        env:
+          SERVICES_JSON: ${{ inputs.services }}
+      - name: Speichern
+        run: |
+          if git diff --quiet -- worker/services.json; then
+            echo "Keine Änderung."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add worker/services.json
+          git commit -m "chore: Dienstliste aus der App aktualisiert"
+          git push
