@@ -1,7 +1,7 @@
 // Läuft per GitHub Actions (alle ~5 Min über cron-job.org), prüft die Dienste und schickt bei
 // Änderungen eine Push-Nachricht über ntfy (https://ntfy.sh) an dein iPhone.
 import { readFile, writeFile } from 'node:fs/promises';
-import { resolveServices, checkService, diffResults, formatChange } from '../shared/checks.js';
+import { resolveServices, checkService, diffResults, formatChange, ntfyPriority } from '../shared/checks.js';
 
 const dir = new URL('.', import.meta.url);
 const topic = process.env.NTFY_TOPIC;
@@ -21,6 +21,12 @@ const APP_URL = process.env.APP_URL || 'stoerungsmelder://';
 
 for (const c of changes) {
   const n = formatChange(c);
+  const svc = services.find((s) => s.id === c.result.id);
+  const priority = ntfyPriority(svc, n);
+  if (priority === null) {
+    console.log(`ntfy → ${n.title}: übersprungen (Alarmstufe „Aus“)`);
+    continue;
+  }
   // Veröffentlichen als JSON: erlaubt Umlaute/Emojis ohne Header-Kodierung und Aktionen.
   const res = await fetch(server, {
     method: 'POST',
@@ -29,7 +35,7 @@ for (const c of changes) {
       topic,
       title: n.title,
       message: n.body || n.title,
-      priority: n.recovered ? 3 : 4, // 3 = normal, 4 = hoch
+      priority, // 3 = Entwarnung, 4 = normal (Standard), 5 = kritisch (klingelt trotz Stummschalter)
       click: APP_URL,
       actions: [{ action: 'view', label: 'Störungsmelder öffnen', url: APP_URL, clear: true }],
     }),

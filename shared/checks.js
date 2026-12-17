@@ -51,10 +51,38 @@ export const LEVEL_LABEL = {
 /** Erreichbarkeits-Checks brauchen 2 Fehlschläge in Folge, bevor gemeldet wird. */
 export const confirmRuns = (svc) => (svc.kind === 'http' ? 2 : 1);
 
+/** Alarmstufe je Dienst: steuert die Push-Nachricht über ntfy. */
+export const ALARMS = ['aus', 'normal', 'kritisch'];
+export const ALARM_LABEL = { aus: 'Aus', normal: 'Normal', kritisch: 'Kritisch' };
+
+/**
+ * Löst Einträge aus worker/services.json auf. Erlaubt sind:
+ * - "github"                                  → Katalog-Dienst, Alarmstufe normal
+ * - { "id": "datev", "alarm": "kritisch" }    → Katalog-Dienst mit Alarmstufe
+ * - { "id": "custom-…", "kind": "http", … }   → eigener Dienst (optional mit "alarm")
+ */
 export function resolveServices(entries) {
   return entries
-    .map((e) => (typeof e === 'string' ? CATALOG.find((c) => c.id === e) : e))
+    .map((e) => {
+      if (typeof e === 'string') return CATALOG.find((c) => c.id === e);
+      if (!e || typeof e !== 'object') return null;
+      const base = e.kind ? e : CATALOG.find((c) => c.id === e.id);
+      if (!base) return null;
+      const alarm = ALARMS.includes(e.alarm) ? e.alarm : undefined;
+      return alarm ? { ...base, alarm } : base;
+    })
     .filter(Boolean);
+}
+
+/**
+ * ntfy-Priorität für eine Änderung: null = nicht senden.
+ * Entwarnungen kommen immer mit 3 (normal), damit sie nachts nicht wecken.
+ */
+export function ntfyPriority(svc, change) {
+  const alarm = svc?.alarm ?? 'normal';
+  if (alarm === 'aus') return null;
+  if (change.recovered) return 3;
+  return alarm === 'kritisch' ? 5 : 4;
 }
 
 async function get(url, { timeoutMs = 15000, headers = {}, fetchImpl = fetch, redirect = 'follow' } = {}) {
@@ -133,7 +161,12 @@ const checkers = {
       // Weiterleitungen (z. B. zur Microsoft-Anmeldung) nicht folgen: eine Antwort genügt als „erreichbar“.
       r = await get(svc.url, { ...opts, timeoutMs: 15000, redirect: 'manual' });
     } catch (e) {
-      const why = e.name === 'AbortError' ? 'Timeout' : [e.message, e.cause?.code ?? e.cause?.message].filter(Boolean).join(': ');
+      const code = e.cause?.code ?? '';
+      // Der Server hat geantwortet, nur waren die Kopfdaten zu groß zum Lesen (z. B. YouTube) → erreichbar.
+      if (/HEADERS?_OVERFLOW/.test(code)) {
+        return { level: 'ok', message: `Erreichbar (große Antwort-Header, ${Date.now() - start} ms)`, incidents: [] };
+      }
+      const why = e.name === 'AbortError' ? 'Timeout' : [e.message, code || e.cause?.message].filter(Boolean).join(': ');
       return { level: 'major', message: `Nicht erreichbar (${why})`, incidents: [] };
     }
     const ms = Date.now() - start;

@@ -9,9 +9,9 @@ import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import { SymbolView } from 'expo-symbols';
 import * as Notifications from 'expo-notifications';
-import { LEVEL_LABEL, type CheckResult, type Level, type Service } from './shared/checks';
+import { LEVEL_LABEL, type Alarm, type CheckResult, type Level, type Service } from './shared/checks';
 import {
-  allServices, exportWorkerConfig, loadAppNotify, loadBackgroundStats, loadBadge, loadCustom, loadResults, saveBadge,
+  allServices, exportWorkerConfig, loadAlarms, loadAppNotify, loadBackgroundStats, loadBadge, loadCustom, loadResults, saveBadge,
   loadSelected, runChecks, saveAppNotify, saveCustom, saveSelected, type BackgroundStats,
 } from './src/monitor';
 import { registerBackgroundCheck } from './src/background';
@@ -57,6 +57,9 @@ function Main() {
   const [showPicker, setShowPicker] = useState(false);
   const [bgActive, setBgActive] = useState(false);
   const [detail, setDetail] = useState<Service | null>(null);
+  const [alarms, setAlarms] = useState<Record<string, Alarm>>({});
+  const reloadAlarms = useCallback(() => { loadAlarms().then(setAlarms); }, []);
+  useEffect(reloadAlarms, [reloadAlarms]);
   const running = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -160,11 +163,16 @@ function Main() {
         contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 10 }}
         ListEmptyComponent={<Text style={styles.muted}>Keine Dienste ausgewählt.</Text>}
         renderItem={({ item }) => (
-          <ServiceRow svc={item} res={results[item.id]} onPress={() => setDetail(item)} />
+          <ServiceRow svc={item} res={results[item.id]} alarm={alarms[item.id]} onPress={() => setDetail(item)} />
         )}
       />
 
-      <ServiceDetail svc={detail} result={detail ? results[detail.id] : undefined} onClose={() => setDetail(null)} />
+      <ServiceDetail
+        svc={detail}
+        result={detail ? results[detail.id] : undefined}
+        onClose={() => setDetail(null)}
+        onAlarmChange={reloadAlarms}
+      />
 
       <Picker
         visible={showPicker}
@@ -180,7 +188,9 @@ function Main() {
   );
 }
 
-function ServiceRow({ svc, res, onPress }: { svc: Service; res?: CheckResult; onPress: () => void }) {
+function ServiceRow({ svc, res, alarm, onPress }: {
+  svc: Service; res?: CheckResult; alarm?: Alarm; onPress: () => void;
+}) {
   const { theme } = useTheme();
   const styles = useStyles();
   const level: Level = svc.workerOnly ? 'unknown' : res?.level ?? 'unknown';
@@ -194,6 +204,8 @@ function ServiceRow({ svc, res, onPress }: { svc: Service; res?: CheckResult; on
       <View style={styles.row}>
         <View style={[styles.dot, { backgroundColor: theme.level[level] }]} />
         <Text style={styles.name} numberOfLines={1}>{svc.name}</Text>
+        {alarm === 'kritisch' && <Text accessibilityLabel="Alarmstufe kritisch">🚨</Text>}
+        {alarm === 'aus' && <Text accessibilityLabel="Alarmstufe aus">🔕</Text>}
         <Text style={[styles.badge, { color: theme.level[level] }]}>{LEVEL_LABEL[level]}</Text>
       </View>
       <Text style={styles.muted}>

@@ -11,7 +11,13 @@ export interface Service {
   filter?: string[];
   workerOnly?: boolean;
   custom?: boolean;
+  /** Alarmstufe für Push-Nachrichten über ntfy (Standard: normal) */
+  alarm?: Alarm;
 }
+export type Alarm = 'aus' | 'normal' | 'kritisch';
+export const ALARMS: Alarm[];
+export const ALARM_LABEL: Record<Alarm, string>;
+export function ntfyPriority(svc: Service | undefined, change: { recovered: boolean }): number | null;
 export interface CheckResult {
   id: string;
   name: string;
@@ -25,7 +31,7 @@ export interface Change { result: CheckResult; from: Level; to: Level; fresh?: s
 export const CATALOG: Service[];
 export const LEVEL_LABEL: Record<Level, string>;
 export function confirmRuns(svc: Service): number;
-export function resolveServices(entries: (string | Service)[]): Service[];
+export function resolveServices(entries: (string | Service | { id: string; alarm?: Alarm })[]): Service[];
 export function checkService(svc: Service, opts?: { fetchImpl?: typeof fetch; env?: Record<string, string | undefined> }): Promise<CheckResult>;
 export function diffResults(services: Service[], results: CheckResult[], prevState?: ServiceState): { state: ServiceState; changes: Change[] };
 export function formatChange(c: Change): { title: string; body: string; recovered: boolean; from: Level; to: Level };
