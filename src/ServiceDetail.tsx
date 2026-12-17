@@ -7,6 +7,7 @@ import {
   type Alarm, type CheckResult, type HistoryEntry, type Level, type Service,
 } from '../shared/checks';
 import { exportWorkerConfig, loadAlarms, loadLocalHistory, saveAlarm } from './monitor';
+import { hasToken } from './sync';
 
 const ALARM_ICON: Record<Alarm, string> = { aus: '🔕', normal: '🔔', kritisch: '🚨' };
 const ALARM_HINT: Record<Alarm, string> = {
@@ -74,11 +75,13 @@ export function ServiceDetail({ svc, result, onClose, onAlarmChange }: {
   const [picked, setPicked] = useState<number | null>(null);
   const [alarm, setAlarm] = useState<Alarm>('normal');
   const [alarmChanged, setAlarmChanged] = useState(false);
+  const [autoSync, setAutoSync] = useState(false);
 
   useEffect(() => {
     if (!svc) return;
     setAlarmChanged(false);
     loadAlarms().then((a) => setAlarm(a[svc.id] ?? 'normal'));
+    hasToken().then(setAutoSync);
   }, [svc]);
 
   const chooseAlarm = async (a: Alarm) => {
@@ -228,7 +231,10 @@ export function ServiceDetail({ svc, result, onClose, onAlarmChange }: {
             ))}
           </View>
           <Text style={styles.small}>{ALARM_HINT[alarm]}</Text>
-          {alarmChanged && (
+          {alarmChanged && autoSync && (
+            <Text style={[styles.text, { marginTop: 4 }]}>☁️ Wird beim Schließen automatisch an den Cloud-Prüfer übertragen.</Text>
+          )}
+          {alarmChanged && !autoSync && (
             <>
               <Text style={[styles.text, { marginTop: 4 }]}>
                 Damit der Cloud-Prüfer die neue Stufe nutzt: Cloud-Konfig teilen und in GitHub

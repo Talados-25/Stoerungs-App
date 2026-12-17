@@ -16,6 +16,7 @@ import {
 } from './src/monitor';
 import { registerBackgroundCheck } from './src/background';
 import { ServiceDetail } from './src/ServiceDetail';
+import { DEFAULT_REPO, hasToken, loadRepo, loadSyncStatus, saveRepo, saveToken, syncServices, type SyncStatus } from './src/sync';
 import { THEME_LABEL, ThemeContext, useTheme, useThemeState, type Theme, type ThemePref } from './src/theme';
 
 const POLL_MS = 2 * 60 * 1000; // solange die App offen ist
@@ -59,6 +60,14 @@ function Main() {
   const [detail, setDetail] = useState<Service | null>(null);
   const [alarms, setAlarms] = useState<Record<string, Alarm>>({});
   const reloadAlarms = useCallback(() => { loadAlarms().then(setAlarms); }, []);
+  const [syncNote, setSyncNote] = useState<SyncStatus | null>(null);
+  // Nach Änderungen Dienstliste/Alarmstufen automatisch an den Cloud-Prüfer übertragen (falls eingerichtet)
+  const autoSync = useCallback(async () => {
+    const st = await syncServices();
+    if (!st) return;
+    setSyncNote(st);
+    if (st.ok) setTimeout(() => setSyncNote((n) => (n === st ? null : n)), 5000);
+  }, []);
   useEffect(reloadAlarms, [reloadAlarms]);
   const running = useRef(false);
 
@@ -147,6 +156,14 @@ function Main() {
         </Text>
       </View>
 
+      {syncNote && (
+        <Pressable onPress={() => setSyncNote(null)} style={[styles.note, !syncNote.ok && { backgroundColor: theme.level.major }]}>
+          <Text style={[styles.noteText, !syncNote.ok && { color: '#fff' }]}>
+            {syncNote.ok ? '☁️ ' : '⚠️ Cloud-Prüfer: '}{syncNote.message}
+          </Text>
+        </Pressable>
+      )}
+
       {isRunningInExpoGo() && (
         <View style={styles.note}>
           <Text style={styles.noteText}>
@@ -170,7 +187,7 @@ function Main() {
       <ServiceDetail
         svc={detail}
         result={detail ? results[detail.id] : undefined}
-        onClose={() => setDetail(null)}
+        onClose={() => { setDetail(null); autoSync(); }}
         onAlarmChange={reloadAlarms}
       />
 
@@ -182,6 +199,7 @@ function Main() {
           setShowPicker(false);
           await reloadConfig();
           refresh();
+          autoSync();
         }}
       />
     </SafeAreaView>
@@ -230,6 +248,11 @@ function Picker({ visible, services, selected, onClose }: {
   const [list, setList] = useState(services);
   const [appNotify, setAppNotify] = useState(false);
   const [badge, setBadge] = useState(true);
+  const [tokenSet, setTokenSet] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
+  const [repo, setRepo] = useState(DEFAULT_REPO);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
+  const [syncing, setSyncing] = useState(false);
   const [bgStats, setBgStats] = useState<BackgroundStats | null>(null);
 
   useEffect(() => {
@@ -238,6 +261,10 @@ function Picker({ visible, services, selected, onClose }: {
     setList(services);
     loadAppNotify().then(setAppNotify);
     loadBadge().then(setBadge);
+    hasToken().then(setTokenSet);
+    loadRepo().then(setRepo);
+    loadSyncStatus().then(setSyncStatus);
+    setTokenInput('');
     loadBackgroundStats().then(setBgStats);
   }, [visible, selected, services]);
 
@@ -254,6 +281,28 @@ function Picker({ visible, services, selected, onClose }: {
     }
     setAppNotify(on);
     await saveAppNotify(on);
+  };
+
+  const storeToken = async () => {
+    await saveRepo(repo || DEFAULT_REPO);
+    await saveToken(tokenInput);
+    setTokenSet(!!tokenInput.trim());
+    setTokenInput('');
+    if (tokenInput.trim()) await syncNow();
+  };
+
+  const removeToken = async () => {
+    await saveToken('');
+    setTokenSet(false);
+  };
+
+  const syncNow = async () => {
+    setSyncing(true);
+    await saveSelected(sel); // aktuelle Auswahl zuerst speichern
+    await saveRepo(repo || DEFAULT_REPO);
+    const st = await syncServices(true);
+    setSyncing(false);
+    if (st) setSyncStatus(st);
   };
 
   const toggleBadge = async (on: boolean) => {
@@ -370,8 +419,46 @@ function Picker({ visible, services, selected, onClose }: {
 
         <Text style={[styles.h2, { marginTop: 32 }]}>Cloud-Prüfer</Text>
         <Text style={[styles.muted, { marginBottom: 8 }]}>
-          Teilt die oben ausgewählten Dienste als Text für die Datei worker/services.json auf GitHub.
-          Der Cloud-Prüfer schickt dann auch für diese Dienste Push-Nachrichten über ntfy.
+          Der Cloud-Prüfer auf GitHub schickt die Push-Nachrichten über ntfy. Er braucht deine Dienstliste
+          samt Alarmstufen.
+        </Text>
+
+        <Text style={styles.name}>Automatisch übertragen</Text>
+        <Text style={styles.muted}>
+          {tokenSet
+            ? '✅ Eingerichtet – Änderungen werden beim Schließen von Einstellungen oder Detail-Fenster übertragen.'
+            : 'Mit einem GitHub-Token (nur „Actions: Read and write“ für dein Repository) überträgt die App '
+              + 'Änderungen selbst. Das Token liegt im iPhone-Schlüsselbund.'}
+        </Text>
+        {syncStatus && (
+          <Text style={[styles.muted, { color: syncStatus.ok ? theme.level.ok : theme.level.major }]}>
+            Zuletzt {fmt(syncStatus.at)}: {syncStatus.message}
+          </Text>
+        )}
+        <TextInput
+          style={[styles.input, { marginTop: 6 }]} placeholder="Repository (Besitzer/Name)" placeholderTextColor={theme.muted}
+          value={repo} onChangeText={setRepo} autoCapitalize="none" autoCorrect={false}
+          keyboardAppearance={theme.dark ? 'dark' : 'light'}
+        />
+        <TextInput
+          style={styles.input} placeholder={tokenSet ? 'Neues Token (optional)' : 'GitHub-Token (github_pat_…)'}
+          placeholderTextColor={theme.muted} value={tokenInput} onChangeText={setTokenInput}
+          autoCapitalize="none" autoCorrect={false} secureTextEntry textContentType="password"
+          keyboardAppearance={theme.dark ? 'dark' : 'light'}
+        />
+        <View style={styles.row}>
+          <Btn label="Token speichern" onPress={storeToken} primary={!tokenSet} />
+          {tokenSet && <Btn label={syncing ? 'Überträgt …' : 'Jetzt übertragen'} onPress={syncNow} primary />}
+        </View>
+        {tokenSet && (
+          <Pressable onPress={removeToken}>
+            <Text style={[styles.muted, { color: theme.level.major, marginTop: 4 }]}>Token entfernen</Text>
+          </Pressable>
+        )}
+
+        <Text style={[styles.name, { marginTop: 16 }]}>Manuell</Text>
+        <Text style={[styles.muted, { marginBottom: 8 }]}>
+          Teilt die Liste als Text für worker/services.json – zum Einfügen auf GitHub oder für Claude.
         </Text>
         <Btn
           label="Cloud-Konfig teilen"

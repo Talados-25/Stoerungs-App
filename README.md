@@ -30,6 +30,18 @@ wählen. „Kritisch“ sendet mit ntfy-Priorität 5 und klingelt als „Kritisc
 dafür in der ntfy-App kritische Hinweise erlauben. Danach **„Cloud-Konfig teilen“** und den Text in
 `worker/services.json` übernehmen, damit der Cloud-Prüfer die Stufen kennt.
 
+**Automatisch übertragen (ab v1.7.0):** Statt „Cloud-Konfig teilen“ kann die App Änderungen selbst an den
+Cloud-Prüfer schicken:
+1. GitHub → *Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token*
+   – Name z. B. `Störungsmelder App`, *Only select repositories* → dieses Repository,
+   *Permissions → Actions: Read and write* (sonst nichts).
+2. In der App: Zahnrad → *Cloud-Prüfer → Automatisch übertragen* → Token einfügen → **Token speichern**.
+3. Ab dann wird beim Schließen der Einstellungen bzw. eines Detail-Fensters automatisch übertragen
+   (Workflow „Dienstliste aktualisieren“ prüft die Liste und speichert sie).
+
+Das Token kann selbst keine Dateien ändern, sondern nur Workflows starten. Läuft es ab, meldet die App
+„Token ungültig oder abgelaufen“.
+
 ## 1. App starten (Windows/Linux, ohne Mac)
 
 1. Node.js 20+ installieren, dann im Projektordner:

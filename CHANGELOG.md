@@ -5,6 +5,12 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [1.7.0] – 2026-12-17
+
+### Hinzugefügt
+- Automatische Übertragung an den Cloud-Prüfer: Mit einem GitHub-Token (nur „Actions: Read and write“) überträgt die App Dienstliste und Alarmstufen selbst, sobald Einstellungen oder ein Detail-Fenster geschlossen werden. Das Token liegt im iPhone-Schlüsselbund.
+- Workflow „Dienstliste aktualisieren“: prüft die übertragene Liste (bekannte Dienste, gültige Alarmstufen, nur erlaubte Felder) und speichert sie in `worker/services.json`.
+
 ## [1.6.0] – 2026-12-17
 
 ### Hinzugefügt
@@ -90,8 +96,9 @@ Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 - Hintergrund-Prüfung für eigene Builds (nicht in Expo Go verfügbar).
 - IPA-Build über GitHub Actions (macOS) zum Installieren per AltStore/Sideloadly, IPA wird an Releases angehängt.
 
-[Unreleased]: https://github.com/Talados-25/Stoerungs-App/compare/v1.6.0...HEAD
-[1.6.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.5.0...v1.6.0
+[Unreleased]: https://github.com/Talados-25/Stoerungs-App/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.6...v1.7.0
+[1.6.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.5.0...v1.6
 [1.5.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Talados-25/Stoerungs-App/compare/v1.2.0...v1.3.0
