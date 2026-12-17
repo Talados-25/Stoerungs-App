@@ -32,14 +32,15 @@ Homescreen-Widget, das den Windows-PC über die FRITZ!Box weckt und danach AnyDe
 ntfy unterstützt jetzt „Kritische Hinweise“ (klingeln trotz Stummschalter) – damit wird ein
 Prio-Modus kostenlos möglich.
 
-- **In der App:** im Detail-Fenster eines Dienstes eine „Alarmstufe“ wählen:
-  Aus (keine Push-Nachricht) · Leise (ntfy 2) · Normal (3) · Hoch (4, Standard) · Kritisch (5).
+- **In der App:** im Detail-Fenster eines Dienstes eine „Alarmstufe“ wählen, nur drei Stufen:
+  **Aus** (keine Push-Nachricht) · **Normal** (wie bisher, ntfy 4, Standard) · **Kritisch** (ntfy 5,
+  klingelt trotz Stummschalter).
 - **Entwarnungen** („wieder OK“) immer mit Stufe 3, damit sie nachts nicht wecken.
 - **Übertragung zum Cloud-Prüfer:** über „Cloud-Konfig teilen“; `worker/services.json` erlaubt dann
-  Einträge wie `{ "id": "datev", "prio": 5 }` neben einfachen IDs. Der Prüfer nutzt die Stufe
+  Einträge wie `{ "id": "datev", "alarm": "kritisch" }` bzw. `"aus"` neben einfachen IDs. Der Prüfer nutzt die Stufe
   beim Senden an ntfy; „Aus“ sendet nichts.
 - **Später möglich:** automatische Übertragung App → GitHub (bräuchte ein Token auf dem Gerät).
-- **Zu prüfen:** wie die ntfy-iOS-App die Stufen 1–5 auf Ton/Fokus/Kritisch abbildet (am Gerät testen).
+- **Zu prüfen:** dass ntfy Stufe 5 wirklich als „Kritisch“ (trotz Stummschalter) zustellt und Stufe 4 nicht (am Gerät testen).
 - **Version:** v1.6.0 (zusammen mit oder vor dem Widget)
 
 ### Wake-on-LAN am PC – Stand
